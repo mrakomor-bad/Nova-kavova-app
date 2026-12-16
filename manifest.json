@@ -1,0 +1,19 @@
+{
+  "name": "Kávový Deník",
+  "short_name": "Kávový Deník",
+  "description": "Osobní deník výběrové kávy a degustačních poznámek",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#120c08",
+  "theme_color": "#120c08",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
