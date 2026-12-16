@@ -576,7 +576,7 @@ header h1 {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
 }
 
 .modal-header h2 {
@@ -591,6 +591,61 @@ header h1 {
     font-size: 16px;
     font-weight: 500;
     cursor: pointer;
+}
+
+/* Tlačítko skenování obalu */
+.scan-section {
+    margin-bottom: 16px;
+}
+
+.scan-btn {
+    width: 100%;
+    background: rgba(230, 204, 178, 0.1);
+    border: 1px dashed rgba(230, 204, 178, 0.4);
+    color: var(--accent-color);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.scan-btn:active {
+    transform: scale(0.98);
+    background: rgba(230, 204, 178, 0.18);
+}
+
+.scan-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.scan-status {
+    margin-top: 8px;
+    font-size: 12.5px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.scan-status.info {
+    background: rgba(230, 204, 178, 0.1);
+    color: var(--accent-color);
+}
+
+.scan-status.success {
+    background: rgba(116, 198, 157, 0.15);
+    color: #95d5b2;
+}
+
+.scan-status.error {
+    background: rgba(224, 122, 122, 0.15);
+    color: #f4a2a2;
 }
 
 .form-group {
@@ -679,6 +734,54 @@ header h1 {
     font-weight: 700;
     margin-top: 10px;
     cursor: pointer;
+}
+
+/* Sekce API klíče v nastavení */
+.api-key-box {
+    background-color: rgba(18, 12, 8, 0.45);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+}
+
+.api-key-box label {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--accent-color);
+    margin-bottom: 8px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+}
+
+.api-key-row {
+    display: flex;
+    gap: 8px;
+}
+
+.api-key-row .form-control {
+    padding: 9px 12px;
+    font-size: 14px;
+}
+
+.save-key-btn {
+    background: linear-gradient(135deg, #ddb892 0%, #b08968 100%);
+    color: #120c08;
+    border: none;
+    border-radius: 12px;
+    padding: 0 16px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.api-key-hint {
+    display: block;
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: var(--text-secondary);
 }
 
 /* Položky v nastavení */

@@ -142,6 +142,16 @@
                 <h2 id="modalTitle">Nová káva</h2>
                 <button class="close-btn" id="closeModalBtn">Zrušit</button>
             </div>
+
+            <!-- Skenování obalu pomocí AI -->
+            <div class="scan-section">
+                <input type="file" id="scanInput" accept="image/*" capture="environment" style="display: none;">
+                <button type="button" class="scan-btn" id="scanBtn">
+                    <span class="material-symbols-rounded">photo_camera</span>
+                    <span id="scanBtnText">Vyfotit obal kávy (AI)</span>
+                </button>
+                <div class="scan-status" id="scanStatus" style="display: none;"></div>
+            </div>
             
             <form id="coffeeForm" autocomplete="off">
                 <input type="hidden" id="editIndex" value="-1">
@@ -221,8 +231,18 @@
     <div class="modal" id="settingsModal">
         <div class="modal-content">
             <div class="modal-header">
-                <h2>Správa dat</h2>
+                <h2>Nastavení a data</h2>
                 <button class="close-btn" id="closeSettingsBtn">Zavřít</button>
+            </div>
+
+            <!-- Sekce Gemini API klíč -->
+            <div class="api-key-box">
+                <label for="geminiApiKeyInput">Gemini API klíč (pro čtení obalů)</label>
+                <div class="api-key-row">
+                    <input type="password" id="geminiApiKeyInput" class="form-control" placeholder="AIzaSy...">
+                    <button type="button" class="save-key-btn" id="saveApiKeyBtn">Uložit</button>
+                </div>
+                <small class="api-key-hint" id="apiKeyStatus">Klíč se ukládá pouze do paměti tohoto zařízení.</small>
             </div>
 
             <div class="settings-list">
@@ -248,7 +268,7 @@
                     <span class="material-symbols-rounded">delete_sweep</span>
                     <div class="settings-item-text">
                         <strong>Smazat všechna data</strong>
-                        <small>Nenávratně vymaže celý archiv v tomto zařízení</small>
+                        <small>Nenávratně vymaže archiv káv (API klíč zůstane)</small>
                     </div>
                 </button>
             </div>

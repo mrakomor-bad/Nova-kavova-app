@@ -22,6 +22,15 @@ const openSettingsBtn = document.getElementById('openSettingsBtn');
 const closeSettingsBtn = document.getElementById('closeSettingsBtn');
 const clearAllDataBtn = document.getElementById('clearAllDataBtn');
 
+const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
+const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
+const apiKeyStatus = document.getElementById('apiKeyStatus');
+
+const scanBtn = document.getElementById('scanBtn');
+const scanBtnText = document.getElementById('scanBtnText');
+const scanInput = document.getElementById('scanInput');
+const scanStatus = document.getElementById('scanStatus');
+
 const exportBtn = document.getElementById('exportBtn');
 const importBtn = document.getElementById('importBtn');
 const importInput = document.getElementById('importInput');
@@ -61,6 +70,159 @@ const suggestRoasteries = document.getElementById('suggestRoasteries');
 const suggestVarieties = document.getElementById('suggestVarieties');
 const suggestProcesses = document.getElementById('suggestProcesses');
 const suggestMethods = document.getElementById('suggestMethods');
+
+// Načtení uloženého API klíče
+function loadApiKeyState() {
+    const savedKey = localStorage.getItem('gemini_api_key') || '';
+    geminiApiKeyInput.value = savedKey;
+    if (savedKey) {
+        apiKeyStatus.innerText = 'API klíč je uložen a připraven ke skenování.';
+        apiKeyStatus.style.color = '#95d5b2';
+    } else {
+        apiKeyStatus.innerText = 'Klíč se ukládá pouze do paměti tohoto zařízení.';
+        apiKeyStatus.style.color = '';
+    }
+}
+
+saveApiKeyBtn.addEventListener('click', () => {
+    const key = geminiApiKeyInput.value.trim();
+    if (key) {
+        localStorage.setItem('gemini_api_key', key);
+        apiKeyStatus.innerText = 'API klíč úspěšně uložen.';
+        apiKeyStatus.style.color = '#95d5b2';
+    } else {
+        localStorage.removeItem('gemini_api_key');
+        apiKeyStatus.innerText = 'API klíč byl odstraněn.';
+        apiKeyStatus.style.color = '#f4a2a2';
+    }
+});
+
+// Skenování obalu pomocí Gemini Vision API
+scanBtn.addEventListener('click', () => {
+    const apiKey = localStorage.getItem('gemini_api_key');
+    if (!apiKey) {
+        showScanStatus('Nejprve vlož Gemini API klíč v nastavení (ikona ozubeného kola vpravo nahoře).', 'error');
+        return;
+    }
+    scanInput.click();
+});
+
+scanInput.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    scanInput.value = '';
+
+    const apiKey = localStorage.getItem('gemini_api_key');
+    if (!apiKey) return;
+
+    scanBtn.disabled = true;
+    scanBtnText.innerText = 'Analyzuji etiketu...';
+    showScanStatus('Zmenšuji fotku a čtu údaje z obalu...', 'info');
+
+    try {
+        const base64Image = await resizeAndEncodeImage(file, 1200, 0.85);
+        const extracted = await extractCoffeeFromImage(base64Image, apiKey);
+
+        if (extracted.name) document.getElementById('coffeeName').value = extracted.name;
+        if (extracted.roastery) document.getElementById('coffeeRoastery').value = extracted.roastery;
+        if (extracted.variety) document.getElementById('coffeeVariety').value = extracted.variety;
+        if (extracted.process) document.getElementById('coffeeProcess').value = extracted.process;
+        if (extracted.method) document.getElementById('coffeeMethod').value = extracted.method;
+        if (extracted.price) document.getElementById('coffeePrice').value = extracted.price;
+        if (extracted.notes) document.getElementById('coffeeNotes').value = extracted.notes;
+
+        showScanStatus('Údaje z obalu byly úspěšně načteny. Zkontroluj je a doplň hodnocení.', 'success');
+    } catch (err) {
+        console.error(err);
+        showScanStatus(`Chyba při čtení obalu: ${err.message}`, 'error');
+    } finally {
+        scanBtn.disabled = false;
+        scanBtnText.innerText = 'Vyfotit obal kávy (AI)';
+    }
+});
+
+function showScanStatus(msg, type) {
+    scanStatus.innerText = msg;
+    scanStatus.className = `scan-status ${type}`;
+    scanStatus.style.display = 'block';
+}
+
+function resizeAndEncodeImage(file, maxDim, quality) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const img = new Image();
+            img.onload = () => {
+                let width = img.width;
+                let height = img.height;
+                if (width > maxDim || height > maxDim) {
+                    if (width > height) {
+                        height = Math.round((height * maxDim) / width);
+                        width = maxDim;
+                    } else {
+                        width = Math.round((width * maxDim) / height);
+                        height = maxDim;
+                    }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+                const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                resolve(dataUrl.split(',')[1]);
+            };
+            img.onerror = () => reject(new Error('Nepodařilo se načíst obrázek.'));
+            img.src = event.target.result;
+        };
+        reader.onerror = () => reject(new Error('Chyba čtení souboru.'));
+        reader.readAsDataURL(file);
+    });
+}
+
+async function extractCoffeeFromImage(base64Jpeg, apiKey) {
+    const prompt = `Analyzuj tuto fotografii obalu výběrové kávy a extrahuj údaje do čistého JSON objektu.
+Vrať POUZE validní JSON bez markdownu nebo dalšího textu s těmito klíči (pokud údaj na obalu není, nech prázdný řetězec ""):
+{
+  "name": "Název kávy, země původu, region nebo farma (např. Etiopie Guji nebo Kolumbie El Paraiso)",
+  "roastery": "Název pražírny",
+  "variety": "Odrůda kávovníku (např. Caturra, Bourbon, SL28, Geisha)",
+  "process": "Metoda zpracování (např. Washed, Natural, Honey, Anaerobic)",
+  "method": "Doporučená příprava, pokud je uvedena (např. Filtr, Espresso), jinak prázdné",
+  "price": "Gramáž nebo cena, pokud je na obalu (např. 250g)",
+  "notes": "Chuťový profil přeložený do češtiny, oddělený čárkami (např. Jasmín, broskev, mléčná čokoláda)"
+}`;
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            contents: [{
+                parts: [
+                    { text: prompt },
+                    { inline_data: { mime_type: 'image/jpeg', data: base64Jpeg } }
+                ]
+            }],
+            generationConfig: {
+                response_mime_type: 'application/json'
+            }
+        })
+    });
+
+    if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        const msg = errData?.error?.message || `HTTP ${response.status}`;
+        throw new Error(msg);
+    }
+
+    const data = await response.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawText) throw new Error('Prázdná odpověď z AI.');
+
+    const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+    return JSON.parse(cleanJson);
+}
 
 // Ovládání sbalitelných panelů
 toggleFiltersBtn.addEventListener('click', () => {
@@ -111,6 +273,7 @@ resetFiltersBtn.addEventListener('click', () => {
 // Modální okna
 openModalBtn.addEventListener('click', () => {
     resetForm();
+    scanStatus.style.display = 'none';
     modalTitle.innerText = "Nová káva";
     submitBtn.innerText = "Uložit kávu";
     editIndexInput.value = "-1";
@@ -120,7 +283,10 @@ openModalBtn.addEventListener('click', () => {
 
 closeModalBtn.addEventListener('click', () => modal.classList.remove('open'));
 
-openSettingsBtn.addEventListener('click', () => settingsModal.classList.add('open'));
+openSettingsBtn.addEventListener('click', () => {
+    loadApiKeyState();
+    settingsModal.classList.add('open');
+});
 closeSettingsBtn.addEventListener('click', () => settingsModal.classList.remove('open'));
 
 // Rychlé chuťové štítky ve formuláři
@@ -214,10 +380,10 @@ function processCsvData(text) {
     } catch (e) { alert('Chyba při parsování CSV.'); }
 }
 
-// Smazání všech dat
+// Smazání všech dat (zachová API klíč)
 clearAllDataBtn.addEventListener('click', () => {
     if (coffees.length === 0) return;
-    if (confirm('Opravdu chceš nenávratně smazat úplně všechny záznamy?')) {
+    if (confirm('Opravdu chceš nenávratně smazat úplně všechny záznamy káv?')) {
         coffees = [];
         expandedCardIndex = null;
         localStorage.removeItem('coffees');
@@ -497,6 +663,7 @@ coffeeForm.addEventListener('submit', (e) => {
 
 window.openEditModal = function(index) {
     const coffee = coffees[index];
+    scanStatus.style.display = 'none';
     modalTitle.innerText = "Upravit kávu";
     submitBtn.innerText = "Uložit změny";
     editIndexInput.value = index;
